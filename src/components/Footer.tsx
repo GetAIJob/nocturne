@@ -5,7 +5,7 @@ export default function Footer() {
       <div className="max-w-[88rem] mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 font-mono text-[10px] tracking-[0.4em] uppercase" style={{ color: 'rgba(234,233,240,0.5)' }}>
         <div>
           <div className="mb-2" style={{ color: 'rgba(234,233,240,0.85)' }}>Nocturne Studio</div>
-          <div>Brussels — above the cinema</div>
+          <div>Above the cinema</div>
         </div>
         <div>
           <div className="mb-2" style={{ color: 'rgba(234,233,240,0.85)' }}>Colophon</div>
@@ -20,10 +20,10 @@ export default function Footer() {
           <div>All rights, slowly, reserved.</div>
         </div>
       </div>
-      <p className="text-center mt-4 text-[0.75rem] opacity-[0.45]" style={{ color: 'inherit' }}>
+      <p className="text-center mt-4 text-[0.75rem] opacity-[0.55]" style={{ color: 'inherit' }}>
         Built by{' '}
-        <a href="https://risesitelab.com/" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'inherit' }}>
-          GrowthSite Lab
+        <a href="https://risesitelab.com/" target="_blank" rel="noopener" className="underline" style={{ color: 'inherit' }}>
+          GrowthSite
         </a>
       </p>
     </footer>
