@@ -9,7 +9,7 @@ A midnight projection-room homepage: a violet-to-magenta beam lights a curling f
 - **Hero** — CSS/SVG poster first, WebGL beam and film-strip ribbon loaded lazily. The strip drifts slowly at rest (`ADVANCE` in `BeamScene.tsx`, default 0.12 gel frames per second) with a "Pause film" / "Play film" control (WCAG 2.2.2). The canvas replaces the poster only after it has drawn at the right size (readback check); otherwise, or on context loss, the poster stays.
 
   **Idle budget.** Only while the hero is visible, the tab is visible, the film is not paused and reduced motion is off, the scene renders about 30 times per second. Everywhere else: 0 renders off-screen, 0 with the tab hidden, 0 when paused (at most 6 rAF ticks per 2 s), 0 under reduced motion (poster only). If frames average over 50 ms the idle advance stops for the session.
-- **Reel** — a native scroll-snap strip with prev/next buttons, dots, keyboard and mouse drag. The readout counts the real 06:31 runtime.
+- **Reel** — a native scroll-snap strip with prev/next buttons, dots, keyboard and mouse drag. The readout counts the real 06:11 runtime.
 - **Featured scene, atelier, marquee, closing, "About this build".**
 - **24 fps film grain** — one baked tile stepped with CSS `steps()`; paused off-screen and in hidden tabs.
 - **Reduced motion** — poster only, no WebGL chunk, no animation.

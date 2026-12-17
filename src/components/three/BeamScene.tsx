@@ -63,7 +63,9 @@ void main(){ vUv = uv; vWorld = (modelMatrix * vec4(position, 1.0)).xyz; gl_Posi
 
 const ribbonFrag = /* glsl */ `
 precision highp float;
-uniform float uProgress, uK, uHoles, uIn, uBeam, uFocusAmt, uHalfTan;
+uniform float uProgress, uK, uHoles, uIn, uBeam, uFocusAmt, uHalfTan, uTexMix;
+uniform sampler2D uAtlas;
+uniform vec2 uCover;
 uniform vec2 uOrigin, uDir, uFocusPos;
 uniform vec3 uGel[5];
 uniform vec3 uBase;
@@ -93,8 +95,15 @@ void main(){
   float scan = 0.94 + 0.06 * sin(y * 220.0);
   vec3 col = uBase * (0.3 + 0.6 * L);
   float a = 0.4 + 0.4 * L;
-  col = mix(col, gel * (0.3 + 1.0 * L) * vig * scan, win);
-  a = mix(a, 0.64 + 0.36 * L, win);
+  // scene still: the window shows its cell of the atlas (cover-fitted), lit by the beam like projected celluloid
+  vec2 cuv = 0.5 + (vec2((fx - 0.05) / 0.9, (y - 0.2) / 0.6) - 0.5) * uCover;
+  cuv.x = clamp(cuv.x, 0.012, 0.988);
+  vec3 tex = texture2D(uAtlas, vec2((float(idx) + cuv.x) / 5.0, cuv.y)).rgb;
+  vec3 still = tex * (0.5 + 0.7 * L) * vig * scan;
+  still = mix(still, still * gel * 1.5, 0.1);
+  vec3 flatCol = gel * (0.3 + 1.0 * L) * vig * scan;
+  col = mix(col, mix(flatCol, still, uTexMix), win);
+  a = mix(a, mix(0.64 + 0.36 * L, 0.9 + 0.1 * L, uTexMix), win);
   a *= 1.0 - hole * 0.85;
   float border = step(y, 0.03) + step(0.97, y);
   col = mix(col, uBase * (0.8 + 0.8 * L), border * 0.8);
@@ -134,6 +143,8 @@ function Stage({ tier }: { tier: Tier }) {
   const high = tier === 'high'
   const { toWorld, comp, worldH } = useWorld()
   const camera = useThree((s) => s.camera)
+  const gl = useThree((s) => s.gl)
+  const invalidate = useThree((s) => s.invalidate)
   const viewport = useThree((s) => s.size)
   const t0 = useRef(performance.now())
   const rest = useRef(0)
@@ -188,7 +199,11 @@ function Stage({ tier }: { tier: Tier }) {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
     geo.setIndex(idx)
     const cellAspect = curve.getLength() / 5 / width
-    return { geo, holes: Math.max(2, Math.floor(cellAspect / 0.14)) }
+    // the lit window of one cell is 0.9 cell long x 0.6 strip wide; cover-fit the 768 x 322 still into it
+    const win = 1.5 * cellAspect
+    const img = 768 / 322
+    const cover: [number, number] = win < img ? [win / img, 1] : [1, img / win]
+    return { geo, cover, holes: Math.max(2, Math.floor(cellAspect / 0.14)) }
   }, [toWorld, comp, worldH, high])
 
   const ribbonMat = useMemo(() => {
@@ -197,13 +212,34 @@ function Stage({ tier }: { tier: Tier }) {
       vertexShader: ribbonVert,
       fragmentShader: ribbonFrag,
       uniforms: {
-        uProgress: { value: 0 }, uK: { value: 5 }, uHoles: { value: 4 }, uIn: { value: 0 }, uBeam: { value: 1 }, uFocusAmt: { value: 0 }, uHalfTan: { value: 0.14 },
+        uProgress: { value: 0 }, uK: { value: 5 }, uHoles: { value: 4 }, uIn: { value: 0 }, uBeam: { value: 1 }, uFocusAmt: { value: 0 }, uHalfTan: { value: 0.14 }, uTexMix: { value: 0 }, uAtlas: { value: null }, uCover: { value: new THREE.Vector2(1, 1) },
         uOrigin: { value: new THREE.Vector2() }, uDir: { value: new THREE.Vector2(1, 0) }, uFocusPos: { value: new THREE.Vector2(9, 9) },
         uGel: { value: gels }, uBase: { value: new THREE.Color(palette.violetSoft).multiplyScalar(0.55) },
       },
       transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     })
   }, [])
+
+  // The five scene stills as ONE texture (5 cells in a row). Until it arrives (or if it fails) the gel colours show.
+  useEffect(() => {
+    let dead = false
+    new THREE.TextureLoader().load(
+      '/scenes/strip-atlas.webp',
+      (tex) => {
+        if (dead) return tex.dispose()
+        tex.colorSpace = THREE.SRGBColorSpace
+        tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy())
+        ribbonMat.uniforms.uAtlas.value = tex
+        ribbonMat.uniforms.uTexMix.value = 1
+        invalidate()
+      },
+      undefined,
+      () => {},
+    )
+    return () => {
+      dead = true
+    }
+  }, [gl, invalidate, ribbonMat])
 
   const moteGeo = useMemo(() => {
     const r = rng(7)
@@ -268,6 +304,7 @@ function Stage({ tier }: { tier: Tier }) {
     u.uOrigin.value.set(beam.o.x, beam.o.y)
     u.uDir.value.set(Math.cos(theta), Math.sin(theta))
     u.uHoles.value = ribbon.holes
+    u.uCover.value.set(ribbon.cover[0], ribbon.cover[1])
     u.uFocusAmt.value = s.focus * 0.8
     u.uFocusPos.value.set(s.px * 1.82 * (viewport.width / viewport.height), s.py * 1.82)
     if (lens.current) lens.current.color.setScalar((1.2 + pointer.speed * 1.2) * ease + 0.0001)

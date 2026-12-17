@@ -26,11 +26,11 @@
   --color-magenta: #E85D9C;
   --color-magenta-soft: #F08BB8;
   /* scene gels (one per scene, = data/scenes.ts hues) */
-  --color-gel-1: #7BAFD4;
-  --color-gel-2: #E89F71;
-  --color-gel-3: #9D8DF1;
-  --color-gel-4: #A8E6CF;
-  --color-gel-5: #F5C5C5;
+  --color-gel-1: #E9C46A;
+  --color-gel-2: #F2A477;
+  --color-gel-3: #5B8CFF;
+  --color-gel-4: #C3D4E0;
+  --color-gel-5: #EAE6DC;
   --color-ember: #E89F71;
 
   --color-glass: rgba(234, 233, 240, .04);

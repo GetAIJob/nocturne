@@ -16,7 +16,7 @@ const need = [
   'Nocturne', 'A cinema of quiet moments', 'Five frames from films', 'that never were.', 'Enter the screening',
   'Five scenes, projected.', 'Swipe, drag or use the arrows',
   'Cinema is not the action.', 'The pages that follow are five of them.',
-  'Glass against glass.', 'Two figures sit on opposite sides', 'finds it warm.', 'Setting', 'Bar interior', '40mm anamorphic', 'Fuji 250D', 'Long-take, single shot',
+  'Last call at the diner.', 'The corner booth faces the street', 'shows only the rain.', 'Setting', 'Roadside diner interior', '40mm anamorphic', 'Kodak Vision3 500T', 'Long-take, locked tripod', '06:11',
   'We are two', 'write to the projector.', 'Contact the studio', 'A projector focus', 'ALL RIGHTS, SLOWLY, RESERVED'.toLowerCase().replace(/^./, (c) => c.toUpperCase()),
   'About this build', 'Set in Instrument Serif', 'Built by', 'GrowthSite portfolio demo',
 ]

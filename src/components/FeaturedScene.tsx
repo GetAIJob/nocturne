@@ -2,16 +2,16 @@ import { useRef } from 'react'
 import { useGsapMedia } from '@/lib/gsap'
 
 const paragraphs = [
-  'Two figures sit on opposite sides of a long, mirrored bar. Each is the only person in the other’s sightline. They have ordered the same drink without realising it.',
-  'For two minutes neither speaks. The reflection does not perfectly agree with the room — when one figure raises a glass, the reflection of the other appears to set theirs down. The bartender, polishing a glass, sees nothing of this and is the only one who hears the ice settle.',
-  'When the second figure finally looks up, the first has already left. The drink is still full. The bartender, reaching to clear it, finds it warm.',
+  'The corner booth faces the street, framed by rain running down the glass in slow, uneven tracks. Across the wet asphalt, a broken neon sign hums in cobalt blue, casting long reflections across the chrome trim of the table.',
+  'For nearly two minutes the frame holds completely still. Two white ceramic mugs sit opposite one another. From the mug on the left, a thin ribbon of steam rises and disappears into the cool air; the mug on the right has already gone skin-cold, a faint ring of black coffee dried along the rim. Behind the counter, the kitchen door swings open on a wedge, spilling a square of harsh fluorescent light onto the checkered floor, though no one steps through.',
+  'When a passing car finally sweeps its headlights across the window, the booth is empty—and the reflection in the dark glass shows only the rain.',
 ]
 
 const slate: [string, string][] = [
-  ['Setting', 'Bar interior'],
+  ['Setting', 'Roadside diner interior'],
   ['Lens', '40mm anamorphic'],
-  ['Stock', 'Fuji 250D'],
-  ['Cut', 'Long-take, single shot'],
+  ['Stock', 'Kodak Vision3 500T'],
+  ['Cut', 'Long-take, locked tripod'],
 ]
 
 export default function FeaturedScene() {
@@ -46,16 +46,16 @@ export default function FeaturedScene() {
       <div className="relative z-10 mx-auto max-w-[80rem]">
         <div className="label mb-16 flex items-baseline justify-between">
           <span>§ 03 — Featured scene</span>
-          <span>02:04 · slowest cut</span>
+          <span>01:54 · slowest cut</span>
         </div>
 
         <div ref={block} className="mb-24 grid grid-cols-12 gap-6 md:mb-32">
           <div className="col-span-12 md:col-span-3">
             <div className="label mb-4 !text-violet">Scene · 03</div>
             <h2 id="featured-title" className="font-display text-5xl leading-[0.9] tracking-[-0.04em] text-ink md:text-6xl">
-              Glass <span className="italic">against glass.</span>
+              Last call <span className="italic">at the diner.</span>
             </h2>
-            <p className="mt-6 font-display text-lg italic text-ink-strong">“A bar. A reflection that disagrees with what is in front of it.”</p>
+            <p className="mt-6 font-display text-lg italic text-ink-strong">“A booth by the window at 3:00 AM. Two mugs sit untouched on the table—one still faintly steaming, the other cold.”</p>
           </div>
 
           <div className="col-span-12 md:col-span-7 md:col-start-6">

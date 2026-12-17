@@ -63,9 +63,15 @@ function PosterSvg({ layout }: { layout: Layout }) {
       {gels.map((g, i) => {
         const p = along(pts, cum, (i + 0.5) / 5)
         const hl = (cum[cum.length - 1] / 5) * 0.4, hw = w * 0.31
-        const nx = -p.ty, ny = p.tx
-        const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => `${f(p.x + p.tx * hl * a + nx * hw * b)},${f(p.y + p.ty * hl * a + ny * hw * b)}`).join(' ')
-        return <polygon key={g} points={q} fill={g} fillOpacity=".5" stroke={g} strokeOpacity=".85" strokeWidth="1" />
+        const deg = (Math.atan2(p.ty, p.tx) * 180) / Math.PI
+        return (
+          <g key={g} transform={`translate(${f(p.x)} ${f(p.y)}) rotate(${f(deg)})`}>
+            <rect x={f(-hl)} y={f(-hw)} width={f(hl * 2)} height={f(hw * 2)} fill={g} />
+            {/* "slice" cover-fits the still and clips it to the frame window */}
+            <image href={`/scenes/s${i + 1}.webp`} x={f(-hl)} y={f(-hw)} width={f(hl * 2)} height={f(hw * 2)} preserveAspectRatio="xMidYMid slice" opacity=".92" />
+            <rect x={f(-hl)} y={f(-hw)} width={f(hl * 2)} height={f(hw * 2)} fill="none" stroke={g} strokeOpacity=".7" strokeWidth="1" />
+          </g>
+        )
       })}
     </svg>
   )

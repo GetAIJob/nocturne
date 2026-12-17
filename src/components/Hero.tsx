@@ -110,7 +110,7 @@ export default function Hero() {
       </div>
       <div data-frame-safe className="label hidden md:block absolute z-10 right-14 text-right" style={{ bottom: 'max(56px, calc(env(safe-area-inset-bottom) + 44px))' }}>
         <div>Total runtime</div>
-        <div className="mt-1 text-ink-strong">06:31 · slow</div>
+        <div className="mt-1 text-ink-strong">06:11 · slow</div>
       </div>
 
       <div className="hero-copy relative z-10 px-6 pt-28 pb-[calc(max(16px,env(safe-area-inset-bottom))+56px)] sm:px-10 md:pb-40 lg:px-[6vw]">
@@ -140,7 +140,7 @@ export default function Hero() {
             Now playing · <span className="text-violet"><span className="dot" aria-hidden="true" />Reel I/I</span>
           </div>
           <div data-frame-safe>
-            <span className="whitespace-nowrap">Edited in 32mm · 24fps</span> · <span className="whitespace-nowrap">Total runtime 06:31 · slow</span>
+            <span className="whitespace-nowrap">Edited in 32mm · 24fps</span> · <span className="whitespace-nowrap">Total runtime 06:11 · slow</span>
           </div>
         </div>
       </div>

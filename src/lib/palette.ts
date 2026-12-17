@@ -9,9 +9,9 @@ export const palette = {
   magenta: '#E85D9C', // --color-magenta
   magentaSoft: '#F08BB8', // --color-magenta-soft
   ember: '#E89F71', // --color-ember
-  gel1: '#7BAFD4', // --color-gel-1
-  gel2: '#E89F71', // --color-gel-2
-  gel3: '#9D8DF1', // --color-gel-3
-  gel4: '#A8E6CF', // --color-gel-4
-  gel5: '#F5C5C5', // --color-gel-5
+  gel1: '#E9C46A', // --color-gel-1
+  gel2: '#F2A477', // --color-gel-2
+  gel3: '#5B8CFF', // --color-gel-3
+  gel4: '#C3D4E0', // --color-gel-4
+  gel5: '#EAE6DC', // --color-gel-5
 } as const

@@ -6,3 +6,7 @@ dist
 .env
 .env.local
 dist-ssr
+
+# source art (optimized copies live in public/scenes)
+movie_images/
+screenshots/
