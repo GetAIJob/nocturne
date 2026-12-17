@@ -1,123 +1,88 @@
-import { motion } from 'framer-motion'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
+import { usePrefersReducedMotion } from '@/lib/media'
 
-const hidden = `We are two — a writer and a colourist — working from a north-facing room above a closed cinema. Most of our work is unmade. The work below is the small part of it that is.`
+const studio = 'We are two — a writer and a colourist — working from a north-facing room above a closed cinema. Most of our work is unmade. The work below is the small part of it that is.'
+
+const facts: [string, string][] = [
+  ['Founded', 'MMXXIV'],
+  ['Practice', 'Two hands'],
+  ['Located', 'North-facing room'],
+  ['Available', 'By commission'],
+]
 
 export default function Atelier() {
-  const stageRef = useRef<HTMLDivElement>(null)
-  const [active, setActive] = useState(false)
+  const panel = useRef<HTMLDivElement>(null)
+  const reduced = usePrefersReducedMotion()
+  const st = useRef({ x: 0, y: 0, tx: 0, ty: 0, raf: 0, last: 0 })
 
-  const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const el = stageRef.current
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    const x = ((e.clientX - rect.left) / rect.width) * 100
-    const y = ((e.clientY - rect.top) / rect.height) * 100
-    el.style.setProperty('--mx', `${x}%`)
-    el.style.setProperty('--my', `${y}%`)
+  const loop = () => {
+    const s = st.current
+    s.raf = 0
+    const p = panel.current
+    if (!p) return
+    s.x += (s.tx - s.x) * 0.2
+    s.y += (s.ty - s.y) * 0.2
+    p.style.setProperty('--mx', `${s.x.toFixed(1)}px`)
+    p.style.setProperty('--my', `${s.y.toFixed(1)}px`)
+    // runs only while the light moves and for 500 ms after the last pointer event
+    if (performance.now() - s.last < 500 || Math.abs(s.tx - s.x) + Math.abs(s.ty - s.y) > 0.5) s.raf = requestAnimationFrame(loop)
   }
+  const aim = (e: PointerEvent<HTMLDivElement>) => {
+    if (reduced) return
+    const r = e.currentTarget.getBoundingClientRect()
+    const s = st.current
+    s.tx = e.clientX - r.left
+    s.ty = e.clientY - r.top
+    s.last = performance.now()
+    if (!s.raf) {
+      if (s.x === 0 && s.y === 0) { s.x = s.tx; s.y = s.ty }
+      s.raf = requestAnimationFrame(loop)
+    }
+  }
+  useEffect(() => () => cancelAnimationFrame(st.current.raf), [])
 
   return (
-    <section id="atelier" className="relative py-44 px-8 md:px-14">
-      <div className="max-w-[88rem] mx-auto">
-        <div className="flex items-baseline justify-between font-mono text-[10px] tracking-[0.4em] uppercase mb-20" style={{ color: 'rgba(234,233,240,0.55)' }}>
-          <span>§ 04 — Atelier</span>
-          <span style={{ color: 'rgba(234,233,240,0.35)' }}>Hover to reveal</span>
-        </div>
+    <section id="atelier" aria-labelledby="atelier-title" className="relative px-6 py-36 md:px-14 md:py-44">
+      <div className="mx-auto max-w-[88rem]">
+        <div className="label mb-16 md:mb-20">§ 04 — Atelier</div>
 
         <div className="grid grid-cols-12 gap-6 lg:gap-12">
           <div className="col-span-12 lg:col-span-5">
-            <motion.h2
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-10%' }}
-              transition={{ duration: 1, ease: 'easeOut' }}
-              className="font-display text-5xl md:text-6xl lg:text-7xl leading-[0.88] tracking-[-0.04em] mb-8"
-              style={{ color: '#EAE9F0', fontWeight: 400 }}
-            >
-              On the
-              <br />
-              <span className="font-display italic">studio,</span>
-              <br />
-              and what
-              <br />
-              <span className="font-display italic">it cannot show.</span>
-            </motion.h2>
-
-            <p className="font-display text-lg md:text-xl leading-relaxed max-w-md" style={{ color: 'rgba(234,233,240,0.7)' }}>
-              There is a paragraph below. It only appears where you look. The rest of the studio remains in the dark, where it has always preferred to be.
+            <h2 id="atelier-title" data-reveal className="mb-8 font-display text-5xl leading-[0.92] tracking-[-0.04em] text-ink md:text-6xl lg:text-7xl">
+              On the <span className="italic">studio,</span> and what <span className="italic">it cannot show.</span>
+            </h2>
+            <p className="max-w-md font-display text-lg leading-relaxed text-ink-strong md:text-xl">
+              There is a paragraph below. Move the light across it, or read it in the dark; it is the same paragraph. The rest of the studio remains in the dark, where it has always preferred to be.
             </p>
-
-            <div className="mt-10 grid grid-cols-2 gap-6 max-w-md">
-              <div>
-                <div className="font-mono text-[10px] tracking-[0.4em] uppercase mb-2" style={{ color: 'rgba(234,233,240,0.45)' }}>Founded</div>
-                <div className="font-display text-xl" style={{ color: '#EAE9F0' }}>MMXXIV</div>
-              </div>
-              <div>
-                <div className="font-mono text-[10px] tracking-[0.4em] uppercase mb-2" style={{ color: 'rgba(234,233,240,0.45)' }}>Practice</div>
-                <div className="font-display text-xl" style={{ color: '#EAE9F0' }}>Two hands</div>
-              </div>
-              <div>
-                <div className="font-mono text-[10px] tracking-[0.4em] uppercase mb-2" style={{ color: 'rgba(234,233,240,0.45)' }}>Located</div>
-                <div className="font-display text-xl" style={{ color: '#EAE9F0' }}>North-facing room</div>
-              </div>
-              <div>
-                <div className="font-mono text-[10px] tracking-[0.4em] uppercase mb-2" style={{ color: 'rgba(234,233,240,0.45)' }}>Available</div>
-                <div className="font-display text-xl" style={{ color: '#9D8DF1' }}>Q3 MMXXVI</div>
-              </div>
-            </div>
+            <dl className="mt-10 grid max-w-md grid-cols-2 gap-6">
+              {facts.map(([k, v]) => (
+                <div key={k}>
+                  <dt className="label mb-2">{k}</dt>
+                  <dd className={`font-display text-xl ${k === 'Available' ? 'text-violet' : 'text-ink'}`}>{v}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
-          {/* Torch reveal stage */}
           <div className="col-span-12 lg:col-span-7">
-            <motion.div
-              ref={stageRef}
-              data-cursor="pointer"
-              onMouseMove={onMove}
-              onMouseEnter={() => setActive(true)}
-              onMouseLeave={() => setActive(false)}
-              data-active={active}
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true, margin: '-10%' }}
-              transition={{ duration: 1, ease: 'easeOut' }}
-              className="torch-stage relative aspect-[5/4] overflow-hidden"
-              style={{
-                background: 'linear-gradient(160deg, #131628 0%, #1B1F35 50%, #06070F 100%)',
-                border: '1px solid rgba(234,233,240,0.08)',
-              }}
+            <div
+              ref={panel}
+              data-cursor
+              data-reveal
+              onPointerMove={(e) => e.pointerType !== 'touch' && aim(e)}
+              onPointerDown={aim}
+              className="studio-panel aspect-[5/4] min-h-[26rem]"
             >
-              {/* underlying revealed content */}
-              <div className="absolute inset-0 p-12 md:p-16 flex flex-col justify-center">
-                <div className="font-mono text-[10px] tracking-[0.4em] uppercase mb-6" style={{ color: 'rgba(157,141,241,0.7)' }}>
-                  // private notes — reveal on hover
-                </div>
-                <p className="font-display text-2xl md:text-3xl lg:text-4xl leading-[1.4] max-w-[36rem]" style={{ color: '#EAE9F0', fontWeight: 400 }}>
-                  {hidden}
-                </p>
-                <div className="mt-10 font-display italic text-base" style={{ color: '#9D8DF1' }}>
-                  — signed, the studio
-                </div>
+              <div aria-hidden="true" className="studio-light" />
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: 'linear-gradient(rgba(244,242,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(244,242,255,0.04) 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
+              <div className="relative flex h-full flex-col justify-center p-8 md:p-14">
+                <div className="label mb-6 !text-violet-soft">// studio notes</div>
+                <p className="max-w-[36rem] font-display text-2xl leading-[1.4] text-ink md:text-3xl lg:text-4xl">{studio}</p>
+                <div className="mt-8 font-display text-base italic text-violet-soft">— signed, the studio</div>
+                <div className="hint-fine label mt-6">Move the light</div>
               </div>
-
-              {/* faint outline grid behind */}
-              <div className="absolute inset-0 pointer-events-none" style={{
-                backgroundImage: 'linear-gradient(rgba(234,233,240,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(234,233,240,0.04) 1px, transparent 1px)',
-                backgroundSize: '60px 60px',
-              }} />
-
-              {/* idle state hint (when not hovering) */}
-              {!active && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                  <div className="font-mono text-[10px] tracking-[0.5em] uppercase" style={{ color: 'rgba(234,233,240,0.4)' }}>
-                    ← Move your cursor here →
-                  </div>
-                </div>
-              )}
-            </motion.div>
-            <div className="mt-4 font-mono text-[10px] tracking-[0.4em] uppercase" style={{ color: 'rgba(234,233,240,0.45)' }}>
-              Plate XII — A torch reveal · MMXXVI
             </div>
+            <div className="label mt-4">Plate XII — A projector focus · MMXXVI</div>
           </div>
         </div>
       </div>
