@@ -47,7 +47,7 @@ export default function Atelier() {
         <div className="label mb-16 md:mb-20">§ 04 — Atelier</div>
 
         <div className="grid grid-cols-12 gap-6 lg:gap-12">
-          <div className="col-span-12 lg:col-span-5">
+          <div className="col-span-12 min-w-0 lg:col-span-5">
             <h2 id="atelier-title" data-reveal className="mb-8 font-display text-5xl leading-[0.92] tracking-[-0.04em] text-ink md:text-6xl lg:text-7xl">
               On the <span className="italic">studio,</span> and what <span className="italic">it cannot show.</span>
             </h2>
@@ -64,14 +64,14 @@ export default function Atelier() {
             </dl>
           </div>
 
-          <div className="col-span-12 lg:col-span-7">
+          <div className="col-span-12 min-w-0 lg:col-span-7">
             <div
               ref={panel}
               data-cursor
               data-reveal
               onPointerMove={(e) => e.pointerType !== 'touch' && aim(e)}
               onPointerDown={aim}
-              className="studio-panel aspect-[5/4] min-h-[26rem]"
+              className="studio-panel min-h-[26rem] md:aspect-[5/4]"
             >
               <div aria-hidden="true" className="studio-light" />
               <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: 'linear-gradient(rgba(244,242,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(244,242,255,0.04) 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
