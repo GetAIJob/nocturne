@@ -7,6 +7,9 @@ export interface Scene {
   duration: string
   palette: string
   hue: string  // CSS color for the scene's accent tint
+  gel: string      // the scene's gel colour (= hue)
+  start: number    // seconds of film before this scene
+  seconds: number  // scene length in seconds
 }
 
 export const scenes: Scene[] = [
@@ -19,6 +22,9 @@ export const scenes: Scene[] = [
     duration: '00:42',
     palette: 'Ink, ash, cold blue',
     hue: '#7BAFD4',
+    gel: '#7BAFD4',
+    start: 0,
+    seconds: 42,
   },
   {
     id: 'corridor',
@@ -29,6 +35,9 @@ export const scenes: Scene[] = [
     duration: '01:18',
     palette: 'Mahogany, ember, smoke',
     hue: '#E89F71',
+    gel: '#E89F71',
+    start: 42,
+    seconds: 78,
   },
   {
     id: 'glass',
@@ -39,6 +48,9 @@ export const scenes: Scene[] = [
     duration: '02:04',
     palette: 'Violet, gold, midnight',
     hue: '#9D8DF1',
+    gel: '#9D8DF1',
+    start: 120,
+    seconds: 124,
   },
   {
     id: 'station',
@@ -49,6 +61,9 @@ export const scenes: Scene[] = [
     duration: '00:55',
     palette: 'Mercury, neon green, dust',
     hue: '#A8E6CF',
+    gel: '#A8E6CF',
+    start: 244,
+    seconds: 55,
   },
   {
     id: 'thaw',
@@ -59,5 +74,13 @@ export const scenes: Scene[] = [
     duration: '01:32',
     palette: 'Bone, pale rose, breath',
     hue: '#F5C5C5',
+    gel: '#F5C5C5',
+    start: 299,
+    seconds: 92,
   },
 ]
+
+export const totalSeconds = scenes.reduce((n, s) => n + s.seconds, 0) // 391 = 06:31
+
+/** mm:ss */
+export const clock = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.round(sec % 60)).padStart(2, '0')}`
