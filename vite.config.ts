@@ -8,20 +8,20 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
+  // The SSR bundle (prerender only) inlines gsap: its ESM subpaths do not load in plain Node.
+  ssr: { noExternal: ['gsap'] },
   build: {
     target: 'es2020',
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
-        // Postprocessing MUST stay inside three-vendor — splitting causes a
-        // circular chunk + TDZ runtime error ("Cannot access X before init").
+        // three, R3F and postprocessing stay together in the lazy BeamScene chunk (splitting
+        // postprocessing out causes a circular chunk + TDZ error, "Cannot access X before init").
+        // GSAP and Lenis are imported after first paint and share one chunk.
         manualChunks: (id: string) => {
-          if (
-            id.includes('three') ||
-            id.includes('@react-three') ||
-            id.includes('postprocessing')
-          ) return 'three-vendor'
-          if (id.includes('framer-motion') || id.includes('gsap') || id.includes('@gsap')) return 'motion-vendor'
-          if (id.includes('lenis')) return 'lenis-vendor'
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react-vendor'
+          if (id.includes('node_modules/three') || id.includes('@react-three') || id.includes('postprocessing')) return 'three-vendor'
+          if (id.includes('node_modules/gsap') || id.includes('node_modules/lenis') || id.includes('@gsap')) return 'motion-vendor'
         },
       },
     },
