@@ -2,17 +2,30 @@ import { useEffect } from 'react'
 import type { gsap as Gsap } from 'gsap'
 import type { ScrollTrigger as ST } from 'gsap/ScrollTrigger'
 
+type ST_ = typeof import('gsap/ScrollTrigger').ScrollTrigger
 type Libs = { gsap: typeof Gsap; ScrollTrigger: typeof ST }
 let libs: Promise<Libs> | null = null
 
 /** Puts gsap.ticker to sleep ~800 ms after the last input once no tween is playing; any input wakes it. */
-function sleepWhenIdle(gsap: typeof Gsap) {
+function sleepWhenIdle(gsap: typeof Gsap, ST: ST_) {
   let timer = 0
+  let parked = false
   const rest = () => {
     if (gsap.globalTimeline.getChildren(true, true, true).some((t) => t.isActive())) timer = window.setTimeout(rest, 400)
-    else gsap.ticker.sleep()
+    else {
+      gsap.ticker.sleep()
+      // ScrollTrigger keeps an internal rAF loop (iOS bug fix) alive while enabled; park it too.
+      ST.disable(false, false)
+      parked = true
+    }
   }
-  const wake = () => {
+  const wake = (e?: Event) => {
+    if (parked) {
+      parked = false
+      ST.enable()
+      if (e?.type === 'resize') ST.refresh()
+      else ST.update()
+    }
     gsap.ticker.wake()
     window.clearTimeout(timer)
     timer = window.setTimeout(rest, 800)
@@ -26,7 +39,7 @@ export function loadGsap(): Promise<Libs> {
   libs ??= Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([g, s]) => {
     g.gsap.registerPlugin(s.ScrollTrigger)
     document.fonts.ready.then(() => s.ScrollTrigger.refresh())
-    sleepWhenIdle(g.gsap)
+    sleepWhenIdle(g.gsap, s.ScrollTrigger)
     return { gsap: g.gsap, ScrollTrigger: s.ScrollTrigger }
   })
   return libs

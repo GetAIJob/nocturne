@@ -87,11 +87,11 @@ export default function Hero() {
       </div>
 
       {/* corners (md and up): the film-slate frame of the shot */}
-      <div data-frame-safe className="label hidden md:block absolute z-10 top-28 left-14">
+      <div data-frame-safe className="label hidden md:block corner-top absolute z-10 top-28 left-14">
         <div>Nocturne · MMXXVI</div>
         <div className="mt-1">Vol. I — V scenes</div>
       </div>
-      <div data-frame-safe className="label hidden md:block absolute z-10 top-28 right-14 text-right">
+      <div data-frame-safe className="label hidden md:block corner-top absolute z-10 top-28 right-14 text-right">
         <div>Now playing</div>
         <div className="mt-1 text-violet"><span className="dot" aria-hidden="true" />Reel I/I</div>
       </div>

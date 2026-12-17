@@ -65,7 +65,7 @@ export default function Nav() {
         <div className="relative flex items-center justify-between gap-4 px-6 pb-4 md:px-8 lg:px-14" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
           <a id="brand" href="#top" className="flex min-h-11 min-w-11 items-baseline gap-3 self-center">
             <span className="font-display text-2xl italic leading-8 text-ink">Nocturne</span>
-            <span className="label hidden lg:inline">/ Vol. I</span>
+            <span className="label hidden !text-ink-strong lg:inline">/ Vol. I</span>
           </a>
 
           <span aria-hidden="true" className="label reel-readout-m ml-auto whitespace-nowrap tabular-nums md:hidden" data-reel-readout>
