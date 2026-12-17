@@ -143,13 +143,7 @@ export default function Reel() {
       <div aria-hidden="true" className="pointer-events-none absolute right-6 top-24 select-none font-display text-[14rem] italic leading-[0.78] md:text-[22rem]" style={{ color: 'rgba(157,141,241,0.06)' }}>I</div>
 
       <div className="relative mx-auto max-w-[88rem] px-6 pb-4 pt-20 md:px-14 md:pt-28">
-        <div className="flex items-start justify-between gap-6">
-          <div className="label">§ 02 — The Reel</div>
-          <div className="flex gap-3">
-            {btn(-1)}
-            {btn(1)}
-          </div>
-        </div>
+        <div className="label">§ 02 — The Reel</div>
         <h2 id="reel-title" className="mb-6 mt-8 font-display text-6xl leading-[0.88] tracking-[-0.03em] text-ink md:text-8xl lg:text-[8rem]">
           Five <span className="italic text-beam">scenes,</span>
           <br />
@@ -158,6 +152,11 @@ export default function Reel() {
         <p className="max-w-[34rem] font-display text-xl leading-relaxed text-ink-strong md:text-2xl">
           Swipe, drag or use the arrows — each frame holds for as long as the eye does.
         </p>
+      </div>
+
+      <div className="reel-arrows relative">
+        {btn(-1)}
+        {btn(1)}
       </div>
 
       <ul

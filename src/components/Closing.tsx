@@ -17,7 +17,7 @@ export default function Closing() {
             <br />
             or to be sent the next reel —
           </p>
-          <h2 id="contact-title" className="font-display text-6xl leading-[0.92] tracking-[-0.04em] text-ink md:text-8xl lg:text-[9rem]">
+          <h2 id="contact-title" className="contact-title font-display text-ink">
             <span className="italic text-beam">write</span> to the projector.
           </h2>
         </div>

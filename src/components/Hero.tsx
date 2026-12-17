@@ -48,6 +48,8 @@ export default function Hero() {
   const reduced = usePrefersReducedMotion()
   const ready = useIdleAfterLoad(!reduced)
   const [live, setLive] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [paused, setPaused] = useState(false)
 
   useEffect(() => {
     if (!ready) setLive(false)
@@ -72,10 +74,17 @@ export default function Hero() {
           <div className="stage-ground" />
           <Poster />
           <div className="canvas-wrap">
-            {ready && (
-              <ErrorBoundary>
+            {ready && !failed && (
+              <ErrorBoundary onError={() => setFailed(true)}>
                 <Suspense fallback={null}>
-                  <BeamScene onReady={() => setLive(true)} />
+                  <BeamScene
+                    paused={paused}
+                    onReady={() => setLive(true)}
+                    onFail={() => {
+                      setLive(false)
+                      setFailed(true)
+                    }}
+                  />
                 </Suspense>
               </ErrorBoundary>
             )}
@@ -114,11 +123,15 @@ export default function Hero() {
         <p data-frame-safe className="rise mt-5 max-w-md font-display text-xl italic text-ink-strong md:text-2xl short:mt-3" style={delay(0.15)}>
           Five frames from films <span className="text-violet">that never were.</span>
         </p>
-        <div className="rise mt-7 short:mt-4" style={delay(0.2)}>
+        <div className="rise mt-7 flex flex-wrap items-center gap-3 short:mt-4" style={delay(0.2)}>
           <a href="#scenes" data-hero-cta data-frame-safe className="cta">
             Enter the screening
             <Arrow d="down" className="" />
           </a>
+          {/* always laid out (no layout shift when the canvas goes live); hidden and unfocusable until then */}
+          <button type="button" data-frame-safe className="film-toggle" aria-pressed={paused} style={{ visibility: live && !failed ? 'visible' : 'hidden' }} onClick={() => setPaused((v) => !v)}>
+            {paused ? 'Play film' : 'Pause film'}
+          </button>
         </div>
         <div aria-hidden="true" className="mt-8 hidden h-10 w-px md:block" style={{ background: 'linear-gradient(to bottom, var(--color-violet), transparent)' }} />
         {/* below 768 px the four corners become two static rows in the flow */}

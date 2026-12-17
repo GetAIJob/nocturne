@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { EffectComposer, Bloom } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import { palette } from '@/lib/palette'
 import { heroExit, onSceneWake, pointer, listenPointer } from '@/lib/pointer'
@@ -24,8 +23,20 @@ function pickTier(): Tier {
 
 const FOV = 40
 const CAM_Z = 5
+/**
+ * Idle film advance: the strip drifts along its spline at this many gel frames per second (one frame
+ * passes roughly every 8 s). Tune here. The pattern repeats every 5 frames, so `rest %= 5` is seamless.
+ *
+ * Written idle-budget exception: only while the hero is visible AND the tab is visible AND the film is
+ * not paused AND reduced motion is off (then there is no canvas at all) the scene may render up to ~30
+ * times per second. Every other case keeps the old budget: 0 off-screen, 0 with the tab hidden, 0 when
+ * paused, 0 under reduced motion, and a resting hero with nothing moving schedules nothing.
+ */
+const ADVANCE = 0.12
 /** Shared with the scheduler: true while any damped value is still moving. */
-const sceneState = { busy: true }
+const sceneState = { busy: true, visible: true, paused: false, perfOff: false }
+/** The idle advance runs only when every gate is open. */
+const advanceOn = () => sceneState.visible && !document.hidden && !sceneState.paused && !sceneState.perfOff
 
 /** Composition (u, v, depth) -> world position, with the same "slice" fit as the CSS poster. */
 function useWorld() {
@@ -119,12 +130,14 @@ function rng(seed: number) {
   return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
 }
 
-function Stage({ tier, onReady }: { tier: Tier; onReady: () => void }) {
+function Stage({ tier }: { tier: Tier }) {
   const high = tier === 'high'
   const { toWorld, comp, worldH } = useWorld()
   const camera = useThree((s) => s.camera)
   const viewport = useThree((s) => s.size)
   const t0 = useRef(performance.now())
+  const rest = useRef(0)
+  const slow = useRef({ t: 0, n: 0, bad: 0 })
   const cur = useRef({ p: 0, px: 0, py: 0, focus: 0 })
   const ribbonGroup = useRef<THREE.Group>(null)
   const beamGroup = useRef<THREE.Group>(null)
@@ -206,11 +219,6 @@ function Stage({ tier, onReady }: { tier: Tier; onReady: () => void }) {
     return g
   }, [beam.L, comp.half, high])
 
-  useEffect(() => {
-    const id = requestAnimationFrame(onReady)
-    return () => cancelAnimationFrame(id)
-  }, [onReady])
-
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05)
     const s = cur.current
@@ -238,7 +246,22 @@ function Stage({ tier, onReady }: { tier: Tier; onReady: () => void }) {
     rg.rotation.z = 0.6 * s.p * 0.5
     rg.position.set(s.px * 0.25, s.py * 0.18, 0)
     const u = ribbonMat.uniforms
-    u.uProgress.value = s.p * 0.6 * 5
+    if (advanceOn()) {
+      rest.current = (rest.current + dt * ADVANCE) % 5
+      // performance guard: if most frames take > 50 ms over a 2 s window, stop the idle advance for the session.
+      // Warm-up (shader compile) and gaps between renders (rawDt > 1 s) are ignored.
+      if (performance.now() - t0.current > 2000 && rawDt < 1) {
+        const w = slow.current
+        w.n++
+        w.t += rawDt
+        if (rawDt > 0.05) w.bad++
+        if (w.t >= 2) {
+          if (w.n >= 8 && w.bad / w.n > 0.6) sceneState.perfOff = true
+          w.t = w.n = w.bad = 0
+        }
+      }
+    }
+    u.uProgress.value = s.p * 0.6 * 5 + rest.current
     u.uIn.value = ease
     u.uBeam.value = beamI
     u.uHalfTan.value = Math.tan(comp.half)
@@ -273,27 +296,37 @@ function Stage({ tier, onReady }: { tier: Tier; onReady: () => void }) {
   )
 }
 
-/** Calls invalidate() once per animation frame only while something moves; a resting hero schedules nothing. */
-function Scheduler({ visible }: { visible: boolean }) {
+/**
+ * Calls invalidate() once per animation frame only while something moves. While the idle film advance is the
+ * only thing moving it renders every other frame (~30 fps); a resting hero schedules nothing.
+ */
+function Scheduler({ visible, paused }: { visible: boolean; paused: boolean }) {
   const invalidate = useThree((s) => s.invalidate)
-  const vis = useRef(visible)
   const wakeRef = useRef<() => void>(() => {})
   useEffect(() => {
-    vis.current = visible
-    if (visible) wakeRef.current()
-  }, [visible])
+    sceneState.visible = visible
+    sceneState.paused = paused
+    wakeRef.current()
+  }, [visible, paused])
   useEffect(() => {
     const start = performance.now()
     let raf = 0
+    let tm = 0
     const tick = () => {
       raf = 0
-      if (document.hidden || !vis.current) return
-      invalidate()
+      tm = 0
+      if (document.hidden || !sceneState.visible) return
       const now = performance.now()
-      if (now - start < 1400 || now - pointer.t < 700 || now - heroExit.t < 150 || sceneState.busy) raf = requestAnimationFrame(tick)
+      if (now - start < 1400 || now - pointer.t < 700 || now - heroExit.t < 150 || sceneState.busy) {
+        invalidate()
+        raf = requestAnimationFrame(tick)
+      } else if (advanceOn()) {
+        invalidate()
+        tm = window.setTimeout(tick, 33) // advance only: ~30 renders per second
+      }
     }
     const wake = () => {
-      if (!raf && !document.hidden && vis.current) raf = requestAnimationFrame(tick)
+      if (!raf && !tm && !document.hidden && sceneState.visible) raf = requestAnimationFrame(tick)
     }
     wakeRef.current = wake
     const off = onSceneWake(wake)
@@ -303,43 +336,158 @@ function Scheduler({ visible }: { visible: boolean }) {
       off()
       document.removeEventListener('visibilitychange', wake)
       cancelAnimationFrame(raf)
+      window.clearTimeout(tm)
     }
   }, [invalidate])
   return null
 }
 
-export default function BeamScene({ onReady }: { onReady: () => void }) {
+/**
+ * Safety net: the poster is swapped for the canvas only after the canvas has really drawn, at the right size.
+ * Anything else (no draw in ~1.5 s of visible time, size mismatch, lost context) keeps the poster, silently.
+ */
+function Guard({ wrap, onReady, onFail }: { wrap: React.RefObject<HTMLDivElement>; onReady: () => void; onFail: () => void }) {
+  const gl = useThree((s) => s.gl)
+  const size = useThree((s) => s.size)
+  const invalidate = useThree((s) => s.invalidate)
+  const frames = useRef(0)
+  const ok = useRef(false)
+  const failed = useRef(false)
+  const fail = () => {
+    if (failed.current) return
+    failed.current = true
+    ok.current = false
+    onFail()
+  }
+  useFrame(() => {
+    frames.current++
+  })
+
+  const sizeOk = () => {
+    const el = gl.domElement
+    const w = wrap.current
+    if (!w) return false
+    const pr = gl.getPixelRatio()
+    return (
+      Math.abs(el.clientWidth - w.clientWidth) <= 1 &&
+      Math.abs(el.clientHeight - w.clientHeight) <= 1 &&
+      Math.abs(el.width - el.clientWidth * pr) <= 2 &&
+      Math.abs(el.height - el.clientHeight * pr) <= 2
+    )
+  }
+
+  /** True when the canvas has real pixels at the ribbon: a downscaled readback of the drawing buffer. */
+  const painted = () => {
+    try {
+      const el = gl.domElement
+      const W = 96
+      const H = Math.max(8, Math.round((W * el.height) / Math.max(1, el.width)))
+      const c = document.createElement('canvas')
+      c.width = W
+      c.height = H
+      const ctx = c.getContext('2d', { willReadFrequently: true })
+      if (!ctx) return true // cannot verify: do not block on the verifier itself
+      ctx.drawImage(el, 0, 0, W, H)
+      const data = ctx.getImageData(0, 0, W, H).data
+      const layout = layoutFor(size.width)
+      const map = fit(layout, size.width, size.height)
+      const pts = composition[layout].ribbon
+      let hits = 0
+      let tried = 0
+      for (const f of [0.3, 0.5, 0.7]) {
+        const [u, v] = pts[Math.round((pts.length - 1) * f)]
+        const [sx, sy] = map(u, v)
+        const cx = Math.round(sx * (W - 1))
+        const cy = Math.round(sy * (H - 1))
+        if (cx < 0 || cy < 0 || cx >= W || cy >= H) continue // off-screen point proves nothing
+        tried++
+        let seen = false
+        for (let dy = -2; dy <= 2 && !seen; dy++) {
+          for (let dx = -2; dx <= 2 && !seen; dx++) {
+            const x = cx + dx, y = cy + dy
+            if (x >= 0 && y >= 0 && x < W && y < H && data[(y * W + x) * 4 + 3] > 24) seen = true
+          }
+        }
+        if (seen) hits++
+      }
+      return tried === 0 || hits >= Math.min(2, tried)
+    } catch {
+      return true
+    }
+  }
+
+  useEffect(() => {
+    const el = gl.domElement
+    const onLost = (e: Event) => {
+      e.preventDefault()
+      fail()
+    }
+    el.addEventListener('webglcontextlost', onLost)
+    let timer = 0
+    let last = performance.now()
+    let visibleMs = 0
+    const loop = () => {
+      const now = performance.now()
+      if (sceneState.visible && !document.hidden) visibleMs += now - last
+      last = now
+      if (failed.current) return
+      if (frames.current >= 2 && sizeOk() && painted()) {
+        ok.current = true
+        onReady()
+        return
+      }
+      if (visibleMs > 1500) return fail()
+      timer = window.setTimeout(loop, 80)
+    }
+    loop()
+    return () => {
+      el.removeEventListener('webglcontextlost', onLost)
+      window.clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // After a resize or orientation change: re-check once, nudge, and give up to the poster if it is still wrong.
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    if (!ok.current) return
+    const t = window.setTimeout(() => {
+      if (sizeOk()) return
+      invalidate()
+      window.setTimeout(() => {
+        if (!sizeOk()) fail()
+      }, 250)
+    }, 200)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.width, size.height])
+  return null
+}
+
+export default function BeamScene({ onReady, onFail, paused }: { onReady: () => void; onFail: () => void; paused: boolean }) {
   const wrap = useRef<HTMLDivElement>(null)
   const visible = useOnScreen(wrap)
   const [tier] = useState(pickTier)
-  const [generation, setGeneration] = useState(0)
   const high = tier === 'high'
 
   useEffect(() => listenPointer(), [])
 
   return (
     <div ref={wrap} className="absolute inset-0">
-      {!high && <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 0% 0%, rgba(139,92,246,0.45) 0%, rgba(232,93,156,0.12) 22%, transparent 48%)' }} />}
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 0% 0%, rgba(139,92,246,0.45) 0%, rgba(232,93,156,0.12) 22%, transparent 48%)' }} />
       <Canvas
-        key={generation}
         frameloop="demand"
         camera={{ position: [0, 0, CAM_Z], fov: FOV }}
         dpr={high ? [1, 1.5] : [1, 1.25]}
-        gl={{ antialias: high, alpha: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }}
-        onCreated={({ gl }) => {
-          gl.domElement.addEventListener('webglcontextlost', (e) => e.preventDefault())
-          gl.domElement.addEventListener('webglcontextrestored', () => setGeneration((g) => g + 1))
-        }}
+        gl={{ antialias: high, alpha: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, preserveDrawingBuffer: true }}
       >
-        {high && <color attach="background" args={[palette.bg]} />}
-        <Stage tier={tier} onReady={onReady} />
-        <Scheduler visible={visible} />
-        {/* static props only: never mutate postprocessing effects through refs */}
-        {high && (
-          <EffectComposer>
-            <Bloom intensity={0.7} luminanceThreshold={0.2} luminanceSmoothing={0.85} mipmapBlur />
-          </EffectComposer>
-        )}
+        <Stage tier={tier} />
+        <Scheduler visible={visible} paused={paused} />
+        <Guard wrap={wrap} onReady={onReady} onFail={onFail} />
       </Canvas>
     </div>
   )
